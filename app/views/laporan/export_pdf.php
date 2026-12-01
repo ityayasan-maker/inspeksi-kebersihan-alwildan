@@ -120,14 +120,20 @@ tr:nth-child(even) td { background:#fafbfc; }
         <th>Inspektor</th>
         <th style="width:44px;text-align:center">Skor</th>
         <th style="width:80px;text-align:center">Status</th>
+        <th style="width:110px;text-align:center">Link Foto Before</th>
+        <th style="width:110px;text-align:center">Link Foto After</th>
       </tr>
     </thead>
     <tbody>
     <?php if (empty($rows)): ?>
-      <tr><td colspan="9" style="text-align:center;padding:16px;color:#888">Tidak ada data.</td></tr>
+      <tr><td colspan="11" style="text-align:center;padding:16px;color:#888">Tidak ada data.</td></tr>
     <?php endif; ?>
     <?php $no=1; foreach ($rows as $r):
       $bc = match($r['status']??''){'bersih'=>'b-s','kurang_bersih'=>'b-k','kotor'=>'b-d',default=>'b-u'};
+      $totalBefore = (!empty($r['foto_ruangan']) ? 1 : 0) + (int)($r['total_foto_item'] ?? 0);
+      $totalAfter  = (!empty($r['foto_after']) ? 1 : 0) + (int)($r['total_foto_after_item'] ?? 0);
+      $linkBefore  = Helper::baseUrl("laporan/dokumentasi/{$r['id']}#before");
+      $linkAfter   = Helper::baseUrl("laporan/dokumentasi/{$r['id']}#after");
     ?>
       <tr>
         <td><?= $no++ ?></td>
@@ -149,6 +155,16 @@ tr:nth-child(even) td { background:#fafbfc; }
         <td style="text-align:center">
           <span class="badge <?= $bc ?>"><?= Helper::statusLabel($r['status']??'') ?></span>
         </td>
+        <td style="text-align:center;font-size:10px">
+          <a href="<?= $linkBefore ?>" target="_blank" style="color:#1a56db;text-decoration:underline;font-weight:600">
+            Before (<?= $totalBefore ?>)
+          </a>
+        </td>
+        <td style="text-align:center;font-size:10px">
+          <a href="<?= $linkAfter ?>" target="_blank" style="color:#16a34a;text-decoration:underline;font-weight:600">
+            After (<?= $totalAfter ?>)
+          </a>
+        </td>
       </tr>
     <?php endforeach; ?>
     </tbody>
@@ -156,7 +172,7 @@ tr:nth-child(even) td { background:#fafbfc; }
 
   <div class="footer">
     <span>Total: <?= count($rows) ?> data</span>
-    <span>Sistem Inspeksi Kebersihan — Yayasan Am Badar</span>
+    <span>Sistem Inspeksi Kebersihan &mdash; Al-Wildan Islamic School 8 Kemang Bogor</span>
     <span>Dokumen Resmi — Konfidensial</span>
   </div>
 

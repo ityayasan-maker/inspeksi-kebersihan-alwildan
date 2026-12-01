@@ -1,17 +1,17 @@
 <div class="page-card pb-5">
   <!-- Header Halaman -->
-  <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+  <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
     <div class="d-flex align-items-center gap-2">
-      <a href="<?= Helper::baseUrl('inspeksi') ?>" class="btn btn-sm btn-light border text-secondary">
+      <a href="<?= Helper::baseUrl('inspeksi') ?>" class="btn btn-sm btn-light border text-secondary flex-shrink-0">
         <i class="bi bi-arrow-left"></i>
       </a>
       <div>
         <h5 class="mb-0 fw-bold text-dark">Form Inspeksi Baru</h5>
-        <span class="text-muted" style="font-size:12px">Checklist & dokumentasi kebersihan ruangan</span>
+        <span class="text-muted d-block" style="font-size:12px">Checklist &amp; dokumentasi kebersihan ruangan</span>
       </div>
     </div>
-    <span class="badge bg-success-subtle text-success border border-success border-opacity-25 px-2 py-1" style="font-size:12px">
-      <i class="bi bi-person-check me-1"></i><?= Helper::e(Session::get('user_name')) ?>
+    <span class="badge bg-success-subtle text-success border border-success border-opacity-25 px-2 py-1 align-self-start align-self-sm-center" style="font-size:12px">
+      <i class="bi bi-person-check me-1"></i><?= Helper::e(trim(preg_replace('/\s*\([^)]*\)/', '', Session::get('user_name', '')))) ?>
     </span>
   </div>
 
@@ -350,15 +350,17 @@
       </div>
       <div class="modal-body p-3">
         <div class="d-flex flex-column gap-2">
-          <?php foreach ($petugas as $p): ?>
+          <?php foreach ($petugas as $p):
+            $cleanPetugasName = trim(preg_replace('/\s*\([^)]*\)/', '', $p['name']));
+          ?>
             <div class="p-3 rounded-3 border bg-white d-flex align-items-center justify-content-between picker-card-item cursor-pointer"
-                 onclick="pilihPetugas(<?= $p['id'] ?>, '<?= Helper::e(addslashes($p['name'])) ?>', '<?= Helper::e($p['role']) ?>')">
+                 onclick="pilihPetugas(<?= $p['id'] ?>, '<?= Helper::e(addslashes($cleanPetugasName)) ?>', '<?= Helper::e($p['role']) ?>')">
               <div class="d-flex align-items-center gap-3">
-                <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center fw-bold" style="width:38px; height:38px; font-size:14px">
-                  <?= strtoupper(substr($p['name'], 0, 1)) ?>
+                <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width:38px; height:38px; font-size:14px">
+                  <?= strtoupper(substr($cleanPetugasName, 0, 1)) ?>
                 </div>
                 <div>
-                  <div class="fw-bold text-dark small"><?= Helper::e($p['name']) ?></div>
+                  <div class="fw-bold text-dark small"><?= Helper::e($cleanPetugasName) ?></div>
                   <span class="badge bg-light text-muted border" style="font-size:10px"><?= ucfirst($p['role']) ?></span>
                 </div>
               </div>
@@ -509,8 +511,9 @@ function pilihRuangan(id, nama, lantai, defaultAssignedId) {
 
 // 4. Pilih Petugas
 function pilihPetugas(id, name, role) {
+  const cleanName = String(name || '').replace(/\s*\([^)]*\)/g, '').trim();
   document.getElementById('valAssignedUserId').value = id;
-  document.getElementById('displayPetugasTitle').textContent = name;
+  document.getElementById('displayPetugasTitle').textContent = cleanName;
   document.getElementById('displayPetugasSub').textContent = 'Role: ' + (role ? role.toUpperCase() : 'PETUGAS');
 
   bootstrap.Modal.getInstance(document.getElementById('modalPickerPetugas'))?.hide();

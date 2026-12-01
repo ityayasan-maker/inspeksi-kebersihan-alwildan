@@ -52,15 +52,18 @@ class LaporanController extends Controller
         fputcsv($out, [
             'No','ID','Tanggal','Gedung','Unit','Lantai','Ruangan','Kode Ruangan',
             'Tipe Ruangan','Petugas PJ','Diinspeksi Oleh',
-            'Skor','Status','Waktu Mulai','Jumlah Foto Bukti','Link Foto Ruangan','Catatan Umum'
+            'Skor','Status','Waktu Mulai','Jumlah Foto Before','Link Foto Before (Tim Inspeksi)','Jumlah Foto After','Link Foto After (Tim Pembersih)','Catatan Umum'
         ], ';');
 
         $no = 1;
         $tipeList = StandarModel::tipeList();
         foreach ($rows as $r) {
-            $hasFotoR  = !empty($r['foto_ruangan']);
-            $linkDok   = Helper::baseUrl("laporan/dokumentasi/{$r['id']}");
-            $totalFoto = ($hasFotoR ? 1 : 0) + (int)($r['total_foto_item'] ?? 0);
+            $hasFotoR     = !empty($r['foto_ruangan']);
+            $hasFotoAfter = !empty($r['foto_after']);
+            $totalBefore  = ($hasFotoR ? 1 : 0) + (int)($r['total_foto_item'] ?? 0);
+            $totalAfter   = ($hasFotoAfter ? 1 : 0) + (int)($r['total_foto_after_item'] ?? 0);
+            $linkBefore   = Helper::baseUrl("laporan/dokumentasi/{$r['id']}#before");
+            $linkAfter    = Helper::baseUrl("laporan/dokumentasi/{$r['id']}#after");
 
             fputcsv($out, [
                 $no++,
@@ -77,8 +80,10 @@ class LaporanController extends Controller
                 $r['skor_total'] !== null ? number_format((float)$r['skor_total'],1,',','') : '-',
                 Helper::statusLabel($r['status'] ?? ''),
                 $r['waktu_mulai'] ?? '-',
-                $totalFoto,
-                $linkDok,
+                $totalBefore,
+                $linkBefore,
+                $totalAfter,
+                $linkAfter,
                 $r['catatan_umum'] ?? '-',
             ], ';');
         }

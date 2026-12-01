@@ -83,7 +83,7 @@ $hasAfter  = !empty($inspeksi['foto_after']);
     <div class="card-body p-3 p-md-4">
       <div class="row g-3">
         <!-- BEFORE: Tim Inspeksi -->
-        <div class="col-12 col-md-6">
+        <div class="col-12 col-md-6" id="before">
           <div class="border rounded-4 p-3 h-100 bg-light">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="badge bg-danger px-2 py-1"><i class="bi bi-search me-1"></i>BEFORE &mdash; Tim Inspeksi</span>
@@ -109,7 +109,7 @@ $hasAfter  = !empty($inspeksi['foto_after']);
         </div>
 
         <!-- AFTER: Tim Pembersih -->
-        <div class="col-12 col-md-6">
+        <div class="col-12 col-md-6" id="after">
           <div class="border rounded-4 p-3 h-100 bg-light">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="badge bg-success px-2 py-1"><i class="bi bi-stars me-1"></i>AFTER &mdash; Tim Pembersih</span>
