@@ -684,7 +684,7 @@ function onItemFotoCaptured(input, itemId) {
   const file = input.files[0];
   if (!file) return;
 
-  compressImageFile(file, 1280, 0.8, function(compFile, dataUrl) {
+  compressImageFile(file, 1024, 0.72, function(compFile, dataUrl) {
     if (window.DataTransfer && compFile !== file) {
       try {
         const dt = new DataTransfer();
@@ -714,7 +714,7 @@ function previewFotoRuangan(input) {
   const file = input.files[0];
   if (!file) return;
 
-  compressImageFile(file, 1280, 0.82, function(compFile, dataUrl) {
+  compressImageFile(file, 1024, 0.75, function(compFile, dataUrl) {
     if (window.DataTransfer && compFile !== file) {
       try {
         const dt = new DataTransfer();

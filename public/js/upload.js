@@ -5,17 +5,45 @@
 let currentGalleryPhotos = [];
 let currentGalleryIndex = 0;
 
+function compressUploadImage(file, maxDim, quality, cb) {
+  if (!file || !file.type.startsWith('image/')) { cb(file); return; }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      canvas.toBlob(function(blob) {
+        if (!blob) { cb(file); return; }
+        try {
+          const compFile = new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg', lastModified: Date.now() });
+          cb(compFile);
+        } catch (err) {
+          cb(file);
+        }
+      }, 'image/jpeg', quality);
+    };
+    img.onerror = function() { cb(file); };
+    img.src = e.target.result;
+  };
+  reader.onerror = function() { cb(file); };
+  reader.readAsDataURL(file);
+}
+
 function handleFotoChange(input) {
   const uid = input.dataset.uid;
   const file = input.files[0];
   if (!file) return;
-  const allowed = ['image/jpeg','image/png','image/webp'];
-  if (!allowed.includes(file.type)) {
+  const allowed = ['image/jpeg','image/png','image/webp','image/gif'];
+  if (file.type && !allowed.includes(file.type)) {
     Swal.fire({icon:'error',title:'Format tidak didukung',text:'Gunakan JPG, PNG, atau WebP.'});
-    input.value=''; return;
-  }
-  if (file.size/1024 > 2048) {
-    Swal.fire({icon:'error',title:'File terlalu besar',text:'Maksimal 2 MB.'});
     input.value=''; return;
   }
   const reader = new FileReader();
@@ -25,7 +53,7 @@ function handleFotoChange(input) {
       html:`<img src="${e.target.result}" class="img-fluid rounded mb-2" style="max-height:200px">
             <div class="small text-muted">${escH(file.name)}</div>`,
       showCancelButton:true, confirmButtonText:'Upload', cancelButtonText:'Batal',
-      confirmButtonColor:'#2d8653',
+      confirmButtonColor:'#1a56db',
     }).then(r => { if(r.isConfirmed) doUpload(uid); else input.value=''; });
   };
   reader.readAsDataURL(file);
@@ -35,36 +63,46 @@ function doUpload(uid) {
   const input      = document.getElementById(uid+'_file');
   const inspeksiId = input.dataset.inspeksiId;
   const standarId  = input.dataset.standarId;
-  const file       = input.files[0];
-  if (!file) return;
+  const rawFile    = input.files[0];
+  if (!rawFile) return;
 
   document.getElementById(uid+'_progress')?.classList.remove('d-none');
   document.getElementById(uid+'_input')?.classList.add('d-none');
 
-  const fd = new FormData();
-  fd.append('foto', file);
-  fd.append('inspeksi_id', inspeksiId);
-  fd.append('standar_id',  standarId);
+  compressUploadImage(rawFile, 1024, 0.78, function(file) {
+    const fd = new FormData();
+    fd.append('_csrf', window.CSRF_TOKEN || '');
+    fd.append('foto', file);
+    fd.append('inspeksi_id', inspeksiId);
+    fd.append('standar_id',  standarId);
 
-  const baseUrl = (window.BASE_URL || '').replace(/\/+$/, '');
-  fetch(baseUrl + '/upload/inspeksi-foto', {
-    method:'POST', headers:{'X-Requested-With':'XMLHttpRequest'}, body:fd
-  })
-  .then(r=>r.json())
-  .then(data => {
-    document.getElementById(uid+'_progress')?.classList.add('d-none');
-    document.getElementById(uid+'_input')?.classList.remove('d-none');
-    if (data.success) {
-      renderPreview(uid, data.data.url, data.data.filename, inspeksiId, standarId);
-      showToast('success','Foto berhasil diupload');
-    } else {
-      Swal.fire({icon:'error',title:'Upload gagal',text:data.message||'Coba lagi.'});
-    }
-  })
-  .catch(()=>{
-    document.getElementById(uid+'_progress')?.classList.add('d-none');
-    document.getElementById(uid+'_input')?.classList.remove('d-none');
-    Swal.fire({icon:'error',title:'Koneksi gagal',text:'Periksa koneksi internet.'});
+    const baseUrl = (window.BASE_URL || '').replace(/\/+$/, '');
+    fetch(baseUrl + '/upload/inspeksi-foto', {
+      method:'POST', headers:{'X-Requested-With':'XMLHttpRequest'}, body:fd
+    })
+    .then(async r => {
+      const text = await r.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error('Respon server tidak valid (' + r.status + ')');
+      }
+    })
+    .then(data => {
+      document.getElementById(uid+'_progress')?.classList.add('d-none');
+      document.getElementById(uid+'_input')?.classList.remove('d-none');
+      if (data.success) {
+        renderPreview(uid, data.data.url, data.data.filename, inspeksiId, standarId);
+        showToast('success','Foto berhasil diupload');
+      } else {
+        Swal.fire({icon:'error',title:'Upload gagal',text:data.message||'Coba lagi.'});
+      }
+    })
+    .catch(err => {
+      document.getElementById(uid+'_progress')?.classList.add('d-none');
+      document.getElementById(uid+'_input')?.classList.remove('d-none');
+      Swal.fire({icon:'error',title:'Upload gagal',text:err.message || 'Periksa koneksi internet.'});
+    });
   });
 }
 

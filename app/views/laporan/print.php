@@ -144,14 +144,27 @@ tr:nth-child(even) td { background:#fafbfc; }
     </div>
   </div>
 
-  <!-- Dokumentasi Foto Ruangan -->
-  <?php if (!empty($inspeksi['foto_ruangan'])): ?>
-  <div style="margin-bottom:16px; padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; display:flex; align-items:center; gap:16px;">
-    <img src="<?= Helper::uploadUrl("inspeksi/{$inspeksi['id']}/{$inspeksi['foto_ruangan']}") ?>" alt="Foto Ruangan" style="width:130px; height:90px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;">
-    <div>
-      <div style="font-weight:700; font-size:12px; color:#1a5c38; margin-bottom:3px;">📷 Foto Dokumentasi Kondisi Ruangan</div>
-      <div style="font-size:11px; color:#64748b;">Dokumentasi visual kondisi umum ruangan saat inspeksi dimulai.</div>
+  <!-- Dokumentasi Foto Ruangan (Before & After) -->
+  <?php if (!empty($inspeksi['foto_ruangan']) || !empty($inspeksi['foto_after'])): ?>
+  <div style="margin-bottom:16px; padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; display:flex; flex-wrap:wrap; gap:16px;">
+    <?php if (!empty($inspeksi['foto_ruangan'])): ?>
+    <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:240px;">
+      <img src="<?= Helper::uploadUrl("inspeksi/{$inspeksi['id']}/{$inspeksi['foto_ruangan']}") ?>" alt="Foto Before Ruangan" style="width:130px; height:90px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;">
+      <div>
+        <div style="font-weight:700; font-size:12px; color:#991b1b; margin-bottom:3px;">BEFORE &mdash; Tim Inspeksi</div>
+        <div style="font-size:11px; color:#64748b;">Dokumentasi kondisi ruangan saat inspeksi dimulai.</div>
+      </div>
     </div>
+    <?php endif; ?>
+    <?php if (!empty($inspeksi['foto_after'])): ?>
+    <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:240px;">
+      <img src="<?= Helper::uploadUrl("inspeksi/{$inspeksi['id']}/{$inspeksi['foto_after']}") ?>" alt="Foto After Ruangan" style="width:130px; height:90px; object-fit:cover; border-radius:6px; border:1px solid #86efac;">
+      <div>
+        <div style="font-weight:700; font-size:12px; color:#166534; margin-bottom:3px;">AFTER &mdash; Tim Pembersih</div>
+        <div style="font-size:11px; color:#64748b;"><?= Helper::e($inspeksi['catatan_after'] ?: 'Dokumentasi kondisi ruangan setelah dibersihkan.') ?></div>
+      </div>
+    </div>
+    <?php endif; ?>
   </div>
   <?php endif; ?>
 
@@ -239,8 +252,15 @@ tr:nth-child(even) td { background:#fafbfc; }
           <?= $det['skor'] ?>
         </td>
         <td style="text-align:center">
-          <?php if (!empty($det['foto'])): ?>
-            <img src="<?= Helper::uploadUrl("inspeksi/{$inspeksi['id']}/{$det['foto']}") ?>" alt="Foto" style="width:65px;height:48px;object-fit:cover;border-radius:4px;border:1px solid #ccc;">
+          <?php if (!empty($det['foto']) || !empty($det['foto_after'])): ?>
+            <div style="display:inline-flex;gap:4px;align-items:center;justify-content:center">
+              <?php if (!empty($det['foto'])): ?>
+                <img src="<?= Helper::uploadUrl("inspeksi/{$inspeksi['id']}/{$det['foto']}") ?>" alt="Before" title="Before" style="width:58px;height:44px;object-fit:cover;border-radius:4px;border:1px solid #ccc;">
+              <?php endif; ?>
+              <?php if (!empty($det['foto_after'])): ?>
+                <img src="<?= Helper::uploadUrl("inspeksi/{$inspeksi['id']}/{$det['foto_after']}") ?>" alt="After" title="After" style="width:58px;height:44px;object-fit:cover;border-radius:4px;border:1px solid #22c55e;">
+              <?php endif; ?>
+            </div>
           <?php else: ?>
             <span style="color:#aaa;font-size:11px">—</span>
           <?php endif; ?>

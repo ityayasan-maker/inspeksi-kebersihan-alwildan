@@ -15,7 +15,7 @@
       "dest": "/public/$1/$2"
     },
     {
-      "src": "/(manifest.json|sw.js|favicon.ico|dokumen_serah_terima.html)",
+      "src": "/(manifest.json|sw.js|favicon.ico)",
       "dest": "/public/$1"
     },
     {

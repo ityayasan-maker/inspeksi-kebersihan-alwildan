@@ -40,15 +40,6 @@
   backdrop-filter: blur(8px);
 }
 
-/* Dark mode sidebar */
-body.dark-mode #topbar {
-  background: rgba(15,23,42,.95);
-  border-color: rgba(255,255,255,.07);
-}
-body.dark-mode #topbar .topbar-title { color: #e2e8f0; }
-body.dark-mode .topbar-notif { color: #94a3b8; }
-body.dark-mode .topbar-notif:hover { background: #1e293b; color: #e2e8f0; }
-
 /* ── Responsive sidebar ──────────────────────────────────────── */
 @media (max-width: 768px) {
   #sidebar {

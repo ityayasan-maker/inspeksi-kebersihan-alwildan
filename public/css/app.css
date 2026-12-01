@@ -326,29 +326,28 @@ body {
   .nav-link { padding: 10px 14px; }
 }
 
-/* ── Dark mode structure ─────────────────────────────────────── */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bs-body-bg: #0a1324;
-    --bs-body-color: #e2e8f0;
-  }
+/* ── Light mode only (hindari auto-dark browser HP) ───────────── */
+:root {
+  color-scheme: light only;
+  --bs-body-bg: #f4f6f9;
+  --bs-body-color: #1e293b;
+  --bs-card-bg: #ffffff;
+  --bs-card-color: #1e293b;
 }
 
-body.dark-mode {
-  background: #0a1324;
-  color: #e2e8f0;
+.card, .page-card, .modal-content {
+  background-color: #ffffff;
+  color: #1e293b;
 }
-body.dark-mode .page-card {
-  background: #111e38;
-  border-color: rgba(255,255,255,.06);
+
+.form-control, .form-select {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+  border-color: #cbd5e1;
 }
-body.dark-mode .table { --bs-table-bg: #111e38; color: #e2e8f0; }
-body.dark-mode .table-light { --bs-table-accent-bg: #1e2e4f; }
-body.dark-mode .form-control,
-body.dark-mode .form-select {
-  background: #1e2e4f;
-  border-color: #33496f;
-  color: #e2e8f0;
+.form-control:focus, .form-select:focus {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
 }
 
 /* ── Print utilities ─────────────────────────────────────────── */

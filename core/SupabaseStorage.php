@@ -74,39 +74,16 @@ class SupabaseStorage
      */
     public function upload(string $storagePath, string $localFilePath, string $mimeType = 'image/jpeg'): array
     {
-        if (!$this->isConfigured()) {
-            return ['success' => false, 'error' => 'Supabase Storage belum dikonfigurasi (SUPABASE_URL kosong).'];
-        }
-
-        $endpoint = "{$this->url}/storage/v1/object/{$this->bucket}/" . ltrim($storagePath, '/');
-        $fileData = @file_get_contents($localFilePath);
+        $cleanPath = ltrim(str_replace('\\', '/', $storagePath), '/');
+        $fileData  = @file_get_contents($localFilePath);
 
         if ($fileData === false) {
             return ['success' => false, 'error' => 'Gagal membaca file lokal untuk upload.'];
         }
 
-        $ch = curl_init($endpoint);
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_POSTFIELDS     => $fileData,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER     => [
-                "apikey: {$this->key}",
-                "Authorization: Bearer {$this->key}",
-                "Content-Type: {$mimeType}",
-                "x-upsert: true"
-            ],
-            CURLOPT_TIMEOUT        => 30,
-        ]);
-
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $curlErr  = curl_error($ch);
-        curl_close($ch);
-
-        // Jika bucket belum ada, auto-create lalu retry sekali
-        if ($httpCode === 404 || $httpCode === 400) {
-            $this->ensureBucket();
+        // Jika key adalah JWT legacy (eyJ...), coba upload ke Supabase Storage REST API dahulu
+        if ($this->isConfigured() && str_starts_with($this->key, 'eyJ')) {
+            $endpoint = "{$this->url}/storage/v1/object/{$this->bucket}/{$cleanPath}";
             $ch = curl_init($endpoint);
             curl_setopt_array($ch, [
                 CURLOPT_POST           => true,
@@ -118,30 +95,69 @@ class SupabaseStorage
                     "Content-Type: {$mimeType}",
                     "x-upsert: true"
                 ],
-                CURLOPT_TIMEOUT        => 30,
+                CURLOPT_TIMEOUT        => 20,
             ]);
+
             $response = curl_exec($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $curlErr  = curl_error($ch);
             curl_close($ch);
+
+            if (!$curlErr && $httpCode >= 200 && $httpCode < 300) {
+                return [
+                    'success' => true,
+                    'url'     => Helper::uploadUrl($cleanPath),
+                    'path'    => $cleanPath,
+                ];
+            }
         }
 
-        if ($curlErr) {
-            return ['success' => false, 'error' => "cURL Error: {$curlErr}"];
-        }
+        // Simpan ke tabel PostgreSQL foto_storage (100% andal & tahan serverless Vercel)
+        try {
+            $db = Database::getInstance();
+            $b64 = base64_encode($fileData);
+            $isPg = ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql');
+            if ($isPg) {
+                $stmt = $db->prepare("
+                    INSERT INTO foto_storage (path, mime_type, data_base64)
+                    VALUES (?, ?, ?)
+                    ON CONFLICT (path) DO UPDATE
+                    SET mime_type = EXCLUDED.mime_type, data_base64 = EXCLUDED.data_base64
+                ");
+            } else {
+                $stmt = $db->prepare("
+                    REPLACE INTO foto_storage (path, mime_type, data_base64)
+                    VALUES (?, ?, ?)
+                ");
+            }
+            $stmt->execute([$cleanPath, $mimeType, $b64]);
 
-        if ($httpCode >= 200 && $httpCode < 300) {
-            $publicUrl = $this->getPublicUrl($storagePath);
             return [
                 'success' => true,
-                'url'     => $publicUrl,
-                'path'    => $storagePath,
+                'url'     => Helper::uploadUrl($cleanPath),
+                'path'    => $cleanPath,
             ];
+        } catch (Throwable $e) {
+            error_log("[SupabaseStorage] DB foto_storage error: " . $e->getMessage());
+            return ['success' => false, 'error' => 'Gagal menyimpan foto ke database: ' . $e->getMessage()];
         }
+    }
 
-        $resJson = json_decode($response, true);
-        $msg = $resJson['message'] ?? $resJson['error'] ?? "Upload gagal dengan HTTP status {$httpCode}";
-        return ['success' => false, 'error' => $msg];
+    /**
+     * Ambil data foto dari tabel foto_storage
+     */
+    public function getFromDb(string $storagePath): ?array
+    {
+        $cleanPath = ltrim(str_replace('\\', '/', $storagePath), '/');
+        try {
+            $db = Database::getInstance();
+            $stmt = $db->prepare("SELECT mime_type, data_base64 FROM foto_storage WHERE path = ? LIMIT 1");
+            $stmt->execute([$cleanPath]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            return $row ?: null;
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -153,34 +169,45 @@ class SupabaseStorage
     }
 
     /**
-     * Hapus file dari Supabase Storage
+     * Hapus file dari Supabase Storage & foto_storage DB
      */
     public function delete(string $storagePath): bool
     {
-        if (!$this->isConfigured()) {
-            return false;
+        $cleanPath = ltrim(str_replace('\\', '/', $storagePath), '/');
+        $deleted = false;
+
+        try {
+            $db = Database::getInstance();
+            $stmt = $db->prepare("DELETE FROM foto_storage WHERE path = ?");
+            $stmt->execute([$cleanPath]);
+            $deleted = $stmt->rowCount() > 0;
+        } catch (Throwable) {}
+
+        if ($this->isConfigured() && str_starts_with($this->key, 'eyJ')) {
+            $endpoint = "{$this->url}/storage/v1/object/{$this->bucket}";
+            $payload  = json_encode(['prefixes' => [$cleanPath]]);
+
+            $ch = curl_init($endpoint);
+            curl_setopt_array($ch, [
+                CURLOPT_CUSTOMREQUEST  => 'DELETE',
+                CURLOPT_POSTFIELDS     => $payload,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HTTPHEADER     => [
+                    "apikey: {$this->key}",
+                    "Authorization: Bearer {$this->key}",
+                    "Content-Type: application/json",
+                ],
+                CURLOPT_TIMEOUT        => 15,
+            ]);
+
+            curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            if ($httpCode >= 200 && $httpCode < 300) {
+                $deleted = true;
+            }
         }
 
-        $endpoint = "{$this->url}/storage/v1/object/{$this->bucket}";
-        $payload  = json_encode(['prefixes' => [ltrim($storagePath, '/')]]);
-
-        $ch = curl_init($endpoint);
-        curl_setopt_array($ch, [
-            CURLOPT_CUSTOMREQUEST  => 'DELETE',
-            CURLOPT_POSTFIELDS     => $payload,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER     => [
-                "apikey: {$this->key}",
-                "Authorization: Bearer {$this->key}",
-                "Content-Type: application/json",
-            ],
-            CURLOPT_TIMEOUT        => 15,
-        ]);
-
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-
-        return ($httpCode >= 200 && $httpCode < 300);
+        return $deleted;
     }
 }

@@ -91,10 +91,16 @@ class Router
         $this->add('GET',  'inspeksi/checklist',    'InspeksiController@getChecklist'); // AJAX
 
         // ── Laporan ───────────────────────────────────────
-        $this->add('GET',  'laporan',             'LaporanController@index');
-        $this->add('GET',  'laporan/export-excel','LaporanController@exportExcel');
-        $this->add('GET',  'laporan/export-pdf',  'LaporanController@exportPdf');
-        $this->add('GET',  'laporan/print',       'LaporanController@print');
+        $this->add('GET',  'laporan',                  'LaporanController@index');
+        $this->add('GET',  'laporan/dokumentasi/:id',  'LaporanController@dokumentasi');
+        $this->add('POST', 'laporan/dokumentasi/:id/after', 'LaporanController@uploadAfter');
+        $this->add('GET',  'laporan/export-excel',     'LaporanController@exportExcel');
+        $this->add('GET',  'laporan/export-pdf',       'LaporanController@exportPdf');
+        $this->add('GET',  'laporan/print',            'LaporanController@print');
+
+        // ── Media Storage ─────────────────────────────────
+        $this->add('GET',  'media/:a/:b',     'MediaController@serve2');
+        $this->add('GET',  'media/:a/:b/:c',  'MediaController@serve3');
 
         // ── Notifikasi ────────────────────────────────────
         $this->add('GET',  'notifikasi',          'NotifikasiController@index');

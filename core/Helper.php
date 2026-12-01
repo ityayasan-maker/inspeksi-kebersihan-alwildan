@@ -174,14 +174,7 @@ class Helper
         // Hilangkan kemungkinan duplikasi 'inspeksi/X/inspeksi/X/'
         $cleanPath = preg_replace('#^(inspeksi/\d+/)+inspeksi/#', 'inspeksi/', $cleanPath);
 
-        $cfg = require ROOT_PATH . '/config/app.php';
-        $sbUrl = $cfg['supabase']['url'] ?? '';
-        if (!empty($sbUrl)) {
-            $bucket = $cfg['supabase']['bucket'] ?? 'inspeksi';
-            return rtrim($sbUrl, '/') . "/storage/v1/object/public/{$bucket}/" . $cleanPath;
-        }
-
-        return self::baseUrl('public/uploads/' . $cleanPath);
+        return self::baseUrl('media/' . $cleanPath);
     }
 
     public static function generateFilename(string $ext): string

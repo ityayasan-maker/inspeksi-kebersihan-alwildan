@@ -191,6 +191,14 @@ CREATE INDEX IF NOT EXISTS idx_jadwal_petugas ON jadwal_kebersihan(petugas_id);
 CREATE INDEX IF NOT EXISTS idx_jadwal_ruangan ON jadwal_kebersihan(ruangan_id);
 CREATE INDEX IF NOT EXISTS idx_jadwal_sesi ON jadwal_kebersihan(sesi);
 
+-- 13. foto_storage (Penyimpanan foto terkompresi berbasis PostgreSQL)
+CREATE TABLE IF NOT EXISTS foto_storage (
+  path VARCHAR(255) PRIMARY KEY,
+  mime_type VARCHAR(50) NOT NULL DEFAULT 'image/jpeg',
+  data_base64 TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- DATA AWAL: Akun Super Admin Al-Wildan
 INSERT INTO users (name, email, password, role, phone, is_active)
 VALUES ('Administrator Al Wildan', 'admin@alwildan.sch.id', '$2y$12$/L2K2s3VEHvd527c19iIYuLGURVehTqdjMYrrcUp41j/lYj9nyMBe', 'admin', '081200000001', 1)

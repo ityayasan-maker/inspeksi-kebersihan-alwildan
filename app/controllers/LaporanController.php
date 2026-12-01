@@ -59,7 +59,7 @@ class LaporanController extends Controller
         $tipeList = StandarModel::tipeList();
         foreach ($rows as $r) {
             $hasFotoR  = !empty($r['foto_ruangan']);
-            $linkFotoR = $hasFotoR ? Helper::uploadUrl("inspeksi/{$r['id']}/{$r['foto_ruangan']}") : '-';
+            $linkDok   = Helper::baseUrl("laporan/dokumentasi/{$r['id']}");
             $totalFoto = ($hasFotoR ? 1 : 0) + (int)($r['total_foto_item'] ?? 0);
 
             fputcsv($out, [
@@ -78,7 +78,7 @@ class LaporanController extends Controller
                 Helper::statusLabel($r['status'] ?? ''),
                 $r['waktu_mulai'] ?? '-',
                 $totalFoto,
-                $linkFotoR,
+                $linkDok,
                 $r['catatan_umum'] ?? '-',
             ], ';');
         }
@@ -117,6 +117,85 @@ class LaporanController extends Controller
         header('Content-Type: text/html; charset=UTF-8');
         $this->view('laporan.print', compact('inspeksi','details','tipeList'));
         exit;
+    }
+
+    /* ── GET /laporan/dokumentasi/:id ────────────────────── */
+    public function dokumentasi(string $id): void
+    {
+        $iid = (int)$id;
+        if (!$iid) { $this->redirect('laporan'); }
+
+        $inspeksi = $this->inspeksiModel->findDetail($iid);
+        if (!$inspeksi) {
+            Session::flash('error', 'Data inspeksi tidak ditemukan.');
+            $this->redirect('laporan');
+        }
+
+        $details  = $this->model->getDetailInspeksi($iid);
+        $afterUser = null;
+        if (!empty($inspeksi['after_by_id'])) {
+            $afterUser = (new UserModel())->find((int)$inspeksi['after_by_id']);
+        }
+
+        $pageTitle = 'Dokumentasi Foto Before & After #' . $iid;
+        $this->layout('laporan.dokumentasi', compact('inspeksi', 'details', 'afterUser', 'pageTitle'));
+    }
+
+    /* ── POST /laporan/dokumentasi/:id/after ─────────────── */
+    public function uploadAfter(string $id): void
+    {
+        $this->verifyCsrf();
+        $iid = (int)$id;
+        $inspeksi = $this->inspeksiModel->find($iid);
+        if (!$inspeksi) {
+            Session::flash('error', 'Inspeksi tidak ditemukan.');
+            $this->redirect('laporan');
+        }
+
+        $uploader = new Uploader();
+        $detailId = (int)$this->post('detail_id', 0);
+        $catatan  = trim($this->post('catatan_after', ''));
+
+        if ($detailId > 0) {
+            // Upload foto After untuk item checklist tertentu
+            if (empty($_FILES['foto_after']['name']) || ($_FILES['foto_after']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+                Session::flash('error', 'Pilih atau ambil foto After terlebih dahulu.');
+                $this->redirect("laporan/dokumentasi/{$iid}");
+            }
+            $res = $uploader->uploadInspeksiFoto($_FILES['foto_after'], $iid, 'after_item_' . $detailId);
+            if ($res['success']) {
+                $detailModel = new InspeksiDetailModel();
+                $detailModel->update($detailId, [
+                    'foto_after'    => $res['filename'],
+                    'catatan_after' => $catatan ?: null,
+                ]);
+                $this->logActivity('upload_after', 'inspeksi_detail', $detailId, "foto_after: {$res['filename']}");
+                Session::flash('success', 'Foto After (Tim Pembersih) untuk item checklist berhasil disimpan.');
+            } else {
+                Session::flash('error', $res['error'] ?? 'Gagal mengupload foto After.');
+            }
+        } else {
+            // Upload foto After ruangan utama
+            if (empty($_FILES['foto_after']['name']) || ($_FILES['foto_after']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+                Session::flash('error', 'Pilih atau ambil foto After ruangan terlebih dahulu.');
+                $this->redirect("laporan/dokumentasi/{$iid}");
+            }
+            $res = $uploader->uploadInspeksiFoto($_FILES['foto_after'], $iid, 'after_ruangan');
+            if ($res['success']) {
+                $this->inspeksiModel->update($iid, [
+                    'foto_after'    => $res['filename'],
+                    'catatan_after' => $catatan ?: null,
+                    'after_by_id'   => Session::get('user_id'),
+                    'after_at'      => date('Y-m-d H:i:s'),
+                ]);
+                $this->logActivity('upload_after', 'inspeksi', $iid, "foto_after: {$res['filename']}");
+                Session::flash('success', 'Foto After Ruangan (Tim Pembersih) berhasil disimpan.');
+            } else {
+                Session::flash('error', $res['error'] ?? 'Gagal mengupload foto After.');
+            }
+        }
+
+        $this->redirect("laporan/dokumentasi/{$iid}");
     }
 
     /* ── Helper ──────────────────────────────────────────── */
