@@ -1,15 +1,15 @@
-const CACHE_NAME = 'inspeksi-cache-v3';
+const CACHE_NAME = 'inspeksi-cache-v5';
 const PRECACHE_ASSETS = [
   './manifest.json',
   './icons/icon-192x192.png',
   './icons/icon-512x512.png',
   './icons/icon-maskable-192x192.png',
   './icons/icon-maskable-512x512.png',
-  './css/app.css',
-  './css/sidebar.css',
-  './css/upload.css',
-  './js/app.js',
-  './js/upload.js',
+  './css/app.css?v=20261201b',
+  './css/sidebar.css?v=20261201b',
+  './css/upload.css?v=20261201b',
+  './js/app.js?v=20261201b',
+  './js/upload.js?v=20261201b',
   'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css',
   'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css',
   'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js',

@@ -35,6 +35,12 @@
 <style>
 * { font-family: 'Poppins', sans-serif !important; }
 :root {
+  color-scheme: light only;
+  --bs-body-bg: #f4f6f9;
+  --bs-body-color: #1e293b;
+  --bs-card-bg: #ffffff;
+  --bs-list-group-bg: #ffffff;
+  --bs-list-group-color: #1e293b;
   --blue-dark:   #0a192f;
   --blue-navy:   #0f2744;
   --blue-main:   #1a56db;
@@ -235,11 +241,19 @@ body { background: #f4f6f9; font-family: 'Segoe UI', sans-serif; font-size: 14px
   }
   .sb-overlay.active { display: block; }
 }
+.card:not([style*="gradient"]), .page-card, .list-group, .list-group-item {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+}
+.form-control, .form-select {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+}
 </style>
 
-<link rel="stylesheet" href="<?= Helper::asset('css/app.css') ?>">
-<link rel="stylesheet" href="<?= Helper::asset('css/sidebar.css') ?>">
-<link rel="stylesheet" href="<?= Helper::asset('css/upload.css') ?>">
+<link rel="stylesheet" href="<?= Helper::asset('css/app.css?v=20261201b') ?>">
+<link rel="stylesheet" href="<?= Helper::asset('css/sidebar.css?v=20261201b') ?>">
+<link rel="stylesheet" href="<?= Helper::asset('css/upload.css?v=20261201b') ?>">
 <?php if (!empty($extraCss)) echo $extraCss; ?>
 </head>
 <body>
@@ -649,8 +663,8 @@ $.extend(true, $.fn.dataTable.defaults, {
 });
 </script>
 
-<script src="<?= Helper::asset('js/app.js') ?>"></script>
-<script src="<?= Helper::asset('js/upload.js') ?>"></script>
+<script src="<?= Helper::asset('js/app.js?v=20261201b') ?>"></script>
+<script src="<?= Helper::asset('js/upload.js?v=20261201b') ?>"></script>
 
 <!-- PWA Service Worker Registration & Install Banner -->
 <script>

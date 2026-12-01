@@ -333,11 +333,18 @@ body {
   --bs-body-color: #1e293b;
   --bs-card-bg: #ffffff;
   --bs-card-color: #1e293b;
+  --bs-list-group-bg: #ffffff;
+  --bs-list-group-color: #1e293b;
+  --bs-list-group-action-hover-bg: #f8fafc;
 }
 
-.card, .page-card, .modal-content {
-  background-color: #ffffff;
-  color: #1e293b;
+.card:not([style*="gradient"]), .page-card, .modal-content, .list-group, .list-group-item {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+}
+.list-group-item-action:hover, .list-group-item-action:focus {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
 }
 
 .form-control, .form-select {
