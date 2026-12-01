@@ -33,7 +33,7 @@ class LaporanController extends Controller
     /* ── GET /laporan/export-excel ───────────────────────── */
     public function exportExcel(): void
     {
-        AuthMiddleware::supervisorUp();
+        AuthMiddleware::role(['admin', 'supervisor', 'penilai']);
         $filters = $this->buildFilters();
         $rows    = $this->model->getFiltered($filters);
 
@@ -95,7 +95,7 @@ class LaporanController extends Controller
     /* ── GET /laporan/export-pdf ─────────────────────────── */
     public function exportPdf(): void
     {
-        AuthMiddleware::supervisorUp();
+        AuthMiddleware::role(['admin', 'supervisor', 'penilai']);
         $filters  = $this->buildFilters();
         $rows     = $this->model->getFiltered($filters);
         $ringkasan= $this->model->getRingkasan($rows);
@@ -163,13 +163,24 @@ class LaporanController extends Controller
 
         if ($detailId > 0) {
             // Upload foto After untuk item checklist tertentu
+            $detailModel = new InspeksiDetailModel();
+            $existingDetail = $detailModel->queryOne(
+                "SELECT id, foto_after FROM inspeksi_detail WHERE id = ? AND inspeksi_id = ?",
+                [$detailId, $iid]
+            );
+            if (!$existingDetail) {
+                Session::flash('error', 'Item checklist tidak ditemukan.');
+                $this->redirect("laporan/dokumentasi/{$iid}");
+            }
             if (empty($_FILES['foto_after']['name']) || ($_FILES['foto_after']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
                 Session::flash('error', 'Pilih atau ambil foto After terlebih dahulu.');
                 $this->redirect("laporan/dokumentasi/{$iid}");
             }
             $res = $uploader->uploadInspeksiFoto($_FILES['foto_after'], $iid, 'after_item_' . $detailId);
             if ($res['success']) {
-                $detailModel = new InspeksiDetailModel();
+                if (!empty($existingDetail['foto_after'])) {
+                    $uploader->delete("inspeksi/{$iid}/{$existingDetail['foto_after']}");
+                }
                 $detailModel->update($detailId, [
                     'foto_after'    => $res['filename'],
                     'catatan_after' => $catatan ?: null,
@@ -187,6 +198,9 @@ class LaporanController extends Controller
             }
             $res = $uploader->uploadInspeksiFoto($_FILES['foto_after'], $iid, 'after_ruangan');
             if ($res['success']) {
+                if (!empty($inspeksi['foto_after'])) {
+                    $uploader->delete("inspeksi/{$iid}/{$inspeksi['foto_after']}");
+                }
                 $this->inspeksiModel->update($iid, [
                     'foto_after'    => $res['filename'],
                     'catatan_after' => $catatan ?: null,

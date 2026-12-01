@@ -19,7 +19,7 @@ class LaporanModel extends Model
         if (!empty($f['status']))         { $where[] = 'i.status = ?';           $params[] = $f['status']; }
         if (!empty($f['gedung_id']))       { $where[] = 'g.id = ?';              $params[] = $f['gedung_id']; }
         if (!empty($f['ruangan_id']))      { $where[] = 'i.ruangan_id = ?';      $params[] = $f['ruangan_id']; }
-        if (!empty($f['petugas_id']))      { $where[] = 'i.inspected_by_id = ?'; $params[] = $f['petugas_id']; }
+        if (!empty($f['petugas_id']))      { $where[] = '(i.inspected_by_id = ? OR i.assigned_user_id = ?)'; $params[] = $f['petugas_id']; $params[] = $f['petugas_id']; }
         if (!empty($f['unit']))            { $where[] = 'g.unit = ?';            $params[] = $f['unit']; }
         if (!empty($f['skor_min']))        { $where[] = 'i.skor_total >= ?';     $params[] = $f['skor_min']; }
         if (!empty($f['skor_max']))        { $where[] = 'i.skor_total <= ?';     $params[] = $f['skor_max']; }
@@ -75,17 +75,21 @@ class LaporanModel extends Model
     }
 
     /**
-     * Detail checklist untuk 1 inspeksi (dipakai di print)
+     * Detail checklist untuk 1 inspeksi (dipakai di print & halaman dokumentasi Before/After)
      */
     public function getDetailInspeksi(int $id): array
     {
         return $this->query(
-            "SELECT d.kondisi, d.skor, d.catatan, d.foto,
-                    sk.aspek, sk.deskripsi, sk.tipe_ruangan, sk.no_urut
+            "SELECT d.id, d.standar_id, d.kondisi, d.skor, d.catatan, d.foto,
+                    d.foto_after, d.catatan_after,
+                    COALESCE(sk.aspek, 'Item Checklist') AS aspek,
+                    COALESCE(sk.deskripsi, '') AS deskripsi,
+                    COALESCE(sk.tipe_ruangan, '') AS tipe_ruangan,
+                    COALESCE(sk.no_urut, 0) AS no_urut
              FROM inspeksi_detail d
-             JOIN standar_kebersihan sk ON sk.id = d.standar_id
+             LEFT JOIN standar_kebersihan sk ON sk.id = d.standar_id
              WHERE d.inspeksi_id = ?
-             ORDER BY sk.tipe_ruangan, sk.no_urut",
+             ORDER BY sk.tipe_ruangan, sk.no_urut, d.id",
             [$id]
         );
     }

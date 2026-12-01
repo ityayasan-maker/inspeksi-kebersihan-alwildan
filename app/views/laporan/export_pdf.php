@@ -144,7 +144,7 @@ tr:nth-child(even) td { background:#fafbfc; }
         </td>
         <td><?= Helper::e($r['gedung_nama']) ?></td>
         <td style="text-align:center">
-          <?php $uc=match($r['gedung_unit']){'smp'=>'#16a34a','smk'=>'#2563eb','yayasan'=>'#d97706','masjid'=>'#0891b2',default=>'#888'}; ?>
+          <?php $uc=match($r['gedung_unit']??''){'alwildan_8'=>'#1a56db','tk'=>'#06b6d4','sd'=>'#16a34a','smp'=>'#2563eb','sma'=>'#7c3aed','asrama'=>'#d97706',default=>'#64748b'}; ?>
           <span style="font-weight:700;color:<?= $uc ?>"><?= strtoupper($r['gedung_unit']) ?></span>
         </td>
         <td><?= Helper::e($r['assigned_nama'] ?? '—') ?></td>

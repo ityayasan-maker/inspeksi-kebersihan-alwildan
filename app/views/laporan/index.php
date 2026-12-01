@@ -124,7 +124,7 @@ $statusList = [''=>'Semua Status','bersih'=>'Bersih','kurang_bersih'=>'Kurang Be
     </div>
 
     <!-- Tombol export -->
-    <?php if (Session::isRole(['admin','supervisor'])): ?>
+    <?php if (Session::isRole(['admin','supervisor','penilai'])): ?>
     <div class="d-flex gap-2 flex-wrap">
       <a href="<?= Helper::baseUrl('laporan/export-excel?' . http_build_query($filters)) ?>"
          class="btn btn-success btn-sm">
@@ -157,11 +157,6 @@ $statusList = [''=>'Semua Status','bersih'=>'Bersih','kurang_bersih'=>'Kurang Be
         </tr>
       </thead>
       <tbody>
-      <?php if (empty($rows)): ?>
-        <tr><td colspan="11" class="text-center text-muted py-4">
-          Tidak ada data untuk filter yang dipilih.
-        </td></tr>
-      <?php endif; ?>
       <?php $no=1; foreach ($rows as $r):
         $sc = Helper::skorBadgeClass((float)($r['skor_total']??0));
         $hasRuangan = !empty($r['foto_ruangan']);
@@ -220,8 +215,11 @@ $statusList = [''=>'Semua Status','bersih'=>'Bersih','kurang_bersih'=>'Kurang Be
 <?php require_once APP_PATH . '/views/partials/gallery_modal.php'; ?>
 
 <script>
+if ($.fn.DataTable.isDataTable('#tblLaporan')) {
+  $('#tblLaporan').DataTable().destroy();
+}
 $('#tblLaporan').DataTable({
-  columnDefs:[{orderable:false,targets:-1}],
+  columnDefs:[{orderable:false,targets:[9,10]}],
   order:[[1,'desc']],
   pageLength: 25,
 });

@@ -138,7 +138,7 @@ $hasAfter  = !empty($inspeksi['foto_after']);
             <?php endif; ?>
 
             <!-- Form Upload Foto After Ruangan -->
-            <form method="POST" action="<?= Helper::baseUrl("laporan/dokumentasi/{$iid}/after") ?>" enctype="multipart/form-data" class="mt-2 pt-2 border-top no-print" onsubmit="return compressBeforeSubmit(this)">
+            <form method="POST" action="<?= Helper::baseUrl("laporan/dokumentasi/{$iid}/after") ?>" enctype="multipart/form-data" class="mt-2 pt-2 border-top no-print" onsubmit="return compressBeforeSubmit(event, this)">
               <?= Helper::csrfField() ?>
               <div class="row g-2 align-items-center">
                 <div class="col-12">
@@ -232,9 +232,9 @@ $hasAfter  = !empty($inspeksi['foto_after']);
                     </div>
                   <?php endif; ?>
 
-                  <form method="POST" action="<?= Helper::baseUrl("laporan/dokumentasi/{$iid}/after") ?>" enctype="multipart/form-data" class="no-print" onsubmit="return compressBeforeSubmit(this)">
+                  <form method="POST" action="<?= Helper::baseUrl("laporan/dokumentasi/{$iid}/after") ?>" enctype="multipart/form-data" class="no-print" onsubmit="return compressBeforeSubmit(event, this)">
                     <?= Helper::csrfField() ?>
-                    <input type="hidden" name="detail_id" value="<?= $d['id'] ?>">
+                    <input type="hidden" name="detail_id" value="<?= (int)($d['id'] ?? 0) ?>">
                     <div class="input-group input-group-sm">
                       <input type="file" name="foto_after" accept="image/*" capture="environment" class="form-control" required>
                       <button type="submit" class="btn btn-success fw-semibold">
@@ -266,7 +266,7 @@ function copyDokLink(url) {
   }
 }
 
-function compressBeforeSubmit(form) {
+function compressBeforeSubmit(e, form) {
   const fileInput = form.querySelector('input[type="file"]');
   const btn = form.querySelector('button[type="submit"]');
   if (!fileInput || !fileInput.files || !fileInput.files[0]) return true;
@@ -278,7 +278,7 @@ function compressBeforeSubmit(form) {
   const file = fileInput.files[0];
   if (!file.type.startsWith('image/')) return true;
 
-  event.preventDefault();
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
   if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>'; }
 
   const reader = new FileReader();
