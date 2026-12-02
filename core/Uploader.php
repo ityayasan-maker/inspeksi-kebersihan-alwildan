@@ -111,20 +111,23 @@ class Uploader
         $tempDir  = sys_get_temp_dir();
         $tempPath = rtrim($tempDir, '/\\') . DIRECTORY_SEPARATOR . 'tmp_' . uniqid('alw_', true) . '.jpg';
 
-        // 7. Proses gambar (resize + compress)
+        // 7. Proses gambar (resize + compress jika ekstensi GD tersedia; fallback copy langsung di serverless)
+        $hasGd = extension_loaded('gd') && function_exists('imagecreatetruecolor') && function_exists('imagecreatefromjpeg');
         $processed = $this->processImage($file['tmp_name'], $mimeType, $tempPath);
         if (!$processed) {
             @unlink($tempPath);
             return $this->err('Gagal memproses dan mengompresi gambar.');
         }
 
-        // 8. Integrasi Supabase Storage jika dikonfigurasi (Utama di Vercel / Cloud)
+        $uploadMime = $hasGd ? 'image/jpeg' : $mimeType;
+
+        // 8. Integrasi Supabase Storage / Database foto_storage (Utama di Vercel / Cloud)
         $supabase = new SupabaseStorage();
         if ($supabase->isConfigured()) {
             $storageFolder = $subPath ? trim(str_replace('\\', '/', $subPath), '/') : 'inspeksi';
             $storagePath   = $storageFolder . '/' . $filename;
 
-            $sbResult = $supabase->upload($storagePath, $tempPath, 'image/jpeg');
+            $sbResult = $supabase->upload($storagePath, $tempPath, $uploadMime);
             @unlink($tempPath);
 
             if ($sbResult['success']) {
@@ -157,18 +160,23 @@ class Uploader
 
     private function processImage(string $srcPath, string $mime, string $destPath): bool
     {
+        // Jika ekstensi GD tidak tersedia (misal runtime serverless Vercel), langsung salin file
+        if (!extension_loaded('gd') || !function_exists('imagecreatetruecolor') || !function_exists('imagecreatefromjpeg')) {
+            return @copy($srcPath, $destPath);
+        }
+
         // Buat resource dari sumber
         $src = match($mime) {
-            'image/jpeg'    => @imagecreatefromjpeg($srcPath),
-            'image/png'     => @imagecreatefrompng($srcPath),
-            'image/webp'    => @imagecreatefromwebp($srcPath),
-            'image/gif'     => @imagecreatefromgif($srcPath),
+            'image/jpeg'    => function_exists('imagecreatefromjpeg') ? @imagecreatefromjpeg($srcPath) : false,
+            'image/png'     => function_exists('imagecreatefrompng')  ? @imagecreatefrompng($srcPath)  : false,
+            'image/webp'    => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($srcPath) : false,
+            'image/gif'     => function_exists('imagecreatefromgif')  ? @imagecreatefromgif($srcPath)  : false,
             default         => false,
         };
 
         if (!$src) {
             // Fallback: copy langsung jika GD gagal
-            return copy($srcPath, $destPath);
+            return @copy($srcPath, $destPath);
         }
 
         [$origW, $origH] = [imagesx($src), imagesy($src)];
