@@ -54,6 +54,10 @@ class UserController extends Controller
         $this->verifyCsrf();
         [$data, $err] = $this->validateUser(true);
         if ($err) { Session::flash('error', $err); $this->redirect("users/edit/{$id}"); }
+        if ((int)$id === (int)Session::get('user_id') && $data['role'] !== 'admin') {
+            Session::flash('error', 'Tidak dapat mengubah role akun Admin yang sedang digunakan.');
+            $this->redirect("users/edit/{$id}");
+        }
         if ($this->model->emailExists($data['email'], (int)$id)) { Session::flash('error', 'Email sudah digunakan.'); $this->redirect("users/edit/{$id}"); }
         if (!empty($data['password'])) {
             $data['password'] = password_hash($data['password'], PASSWORD_BCRYPT, ['cost' => 12]);
